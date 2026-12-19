@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meetyouropposite",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "MATCHMAKER", "class_name": "Matchmaker" },
+      { "name": "ROOM", "class_name": "ChatRoom" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Matchmaker", "ChatRoom"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meetyouropposite-db",
+      // Replace with the id printed by: npx wrangler d1 create meetyouropposite-db
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    // Per network. Generous, because a whole college can share one address.
+    { "name": "RL_NET", "namespace_id": "7301", "simple": { "limit": 1000, "period": 60 } },
+    { "name": "RL_OPPO", "namespace_id": "7302", "simple": { "limit": 12, "period": 60 } }
+  ],
+  "triggers": { "crons": ["30 20 * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "OPPO_MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+    "OPPO_PER_GUEST": "20",
+    "OPPO_PER_DAY": "1500",
+    // Public address shown on the privacy page. Fill this in before launch.
+    "CONTACT_EMAIL": "",
+    // Public Turnstile key. The secret half goes in: npx wrangler secret put TURNSTILE_SECRET_KEY
+    "TURNSTILE_SITE_KEY": ""
+  }
+}

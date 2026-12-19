@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ES2023"], "types": ["@cloudflare/workers-types"], "jsx": "react-jsx",
+    "strict": true, "noUnusedLocals": true, "noUnusedParameters": true,
+    "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true
+  },
+  "include": ["src/worker", "src/shared"]
+}

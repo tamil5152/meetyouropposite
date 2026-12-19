@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development
+SESSION_SECRET=any-long-random-text-for-local-use
+# Optional locally. Both must be set for the bot check to switch on.
+# TURNSTILE_SITE_KEY=
+# TURNSTILE_SECRET_KEY=
