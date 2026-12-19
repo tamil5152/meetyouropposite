@@ -1,6 +1,6 @@
 # Meet Your Opposite
 
-Pick five things you like, then chat live with someone who picked the other side. Guests only, no accounts. If nobody is around, Oppo (a clearly labelled AI) argues with you while you wait.
+Answer three quick questions, then chat live with someone who picked the other side. Guests only, no accounts. If nobody is around, Oppo (a clearly labelled AI) argues with you while you wait.
 
 Everything runs on one Cloudflare Worker.
 
@@ -61,9 +61,9 @@ A manual ban applies the next time that person connects.
 
 | Longest wait of the two | Who can match |
 |---|---|
-| 0-5 s | Same language, at least 3 different answers |
-| 5-10 s | Same language, at least 1 different answer |
-| 10-15 s | Any language, at least 1 different answer |
+| 0-5 s | Same language, at least 2 of 3 opposite |
+| 5-10 s | Same language, at least 1 of 3 opposite |
+| 10-15 s | Any language, at least 1 of 3 opposite |
 | 15 s and over | Anyone |
 
 The most different person wins. Someone chatting with Oppo can still be matched, but they're asked first.
@@ -72,7 +72,7 @@ The most different person wins. Someone chatting with Oppo can still be matched,
 
 | Path | What it does |
 |---|---|
-| `src/shared/cards.ts` | The cards, opening topics and languages |
+| `src/shared/cards.ts` | The questions, opening topics and languages |
 | `src/shared/match.ts` | Matching rules |
 | `src/shared/moderation.ts` | Word, link, contact and age filters |
 | `src/worker/matchmaker.ts` | Who is online, and pairing |
@@ -80,7 +80,11 @@ The most different person wins. Someone chatting with Oppo can still be matched,
 | `src/worker/oppo.ts` | Oppo's character and daily limits |
 | `src/client/` | The website |
 
-If you change the number of cards, people with the old page open need to refresh.
+### Questions
+
+There are 30 questions in three groups: calm or wild, planner or improviser, loner or people person. Everyone gets one random question from each group, and new ones for every new person. Because each side of a question leans the same way as the rest of its group, two people can be compared even when they answered different questions.
+
+To add a question, put it at the end of its group in `cards.ts`, with the calm, planner or loner choice as `a`.
 
 ## Tests
 

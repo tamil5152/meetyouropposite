@@ -15,7 +15,7 @@ export function score(a: Person, b: Person, now: number): number {
   const wait = now - Math.min(a.since, b.since);
   const diff = differences(a.answers, b.answers).length;
   const sameLang = a.lang === b.lang;
-  if (wait < STEPS[0] && (diff < 3 || !sameLang)) return -1;
+  if (wait < STEPS[0] && (diff < 2 || !sameLang)) return -1;
   if (wait < STEPS[1] && !sameLang) return -1;
   if (wait < STEPS[2] && diff < 1) return -1;
   return diff * 2 + (sameLang ? 3 : 0);

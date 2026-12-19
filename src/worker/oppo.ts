@@ -1,4 +1,4 @@
-import { CARDS, flip, LANGS, pick } from "../shared/cards.ts";
+import { flip, LANGS, passed, picks, traits } from "../shared/cards.ts";
 import { checkMessage } from "../shared/moderation.ts";
 import type { Guest } from "./auth.ts";
 import type { Env } from "./env.ts";
@@ -9,7 +9,7 @@ const FALLBACK = "I had a terrible comeback for that, so I'm keeping it to mysel
 
 const system = (guest: Guest, answers: string) => `You are Oppo, an AI character on a website where people chat with their opposite.
 You are talking with ${guest.name}. You hold the opposite view on these and defend yours with playful, good-natured teasing:
-${CARDS.map((_, i) => `- They like ${pick(answers, i)}. You like ${pick(flip(answers), i)}.`).join("\n")}
+${picks(answers).map((p, i) => `- They picked "${p}" over "${passed(answers)[i]}". You would always pick "${passed(answers)[i]}". You are the "${traits(flip(answers))[i]}" type.`).join("\n")}
 
 Rules:
 - Reply in ${LANGS[guest.lang]}, or in whatever language and script they are writing in.

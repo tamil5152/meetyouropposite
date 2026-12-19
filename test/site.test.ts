@@ -89,8 +89,8 @@ async function guest(name = "Guest", lang = "en") {
 async function couple(lang: string) {
   const [a, b] = await Promise.all([guest("Asha", lang), guest("Ben", lang)]);
   const [qa, qb] = await Promise.all([a.queue(), b.queue()]);
-  qa.send({ t: "find", answers: "00000" });
-  qb.send({ t: "find", answers: "11111" });
+  qa.send({ t: "find", answers: "0a-1a-2a" });
+  qb.send({ t: "find", answers: "3b-4b-5b" });
   const [ma, mb] = await Promise.all([qa.next("matched"), qb.next("matched")]);
   const [ra, rb] = [await a.room(ma.token), await b.room(mb.token)];
   await Promise.all([ra.next("ready"), rb.next("ready")]);
@@ -118,7 +118,7 @@ test("sockets need a genuine cookie, our origin and a genuine pass", async () =>
 test("opposites match at once, chat both ways, and Next finds someone new", async () => {
   const c = await couple("fr");
   assert.equal(c.ma.partner, "Ben");
-  assert.equal(c.ma.partnerAnswers, "11111");
+  assert.equal(c.ma.partnerAnswers, "3b-4b-5b");
   assert.ok(c.ma.prompt);
 
   c.ra.send({ t: "msg", id: "1", text: "tea wins" });
@@ -133,12 +133,12 @@ test("opposites match at once, chat both ways, and Next finds someone new", asyn
 
   c.ra.send({ t: "leave" });
   assert.equal((await c.rb.next("ended")).why, "left");
-  c.qa.send({ t: "find", answers: "00000" });
-  c.qb.send({ t: "find", answers: "11111" });
+  c.qa.send({ t: "find", answers: "0a-1a-2a" });
+  c.qb.send({ t: "find", answers: "3b-4b-5b" });
   await sleep(700);
   assert.ok(!c.qa.got.some((m) => m.t === "matched"), "not the same person again");
   const d = await (await guest("Cleo", "fr")).queue();
-  d.send({ t: "find", answers: "11111" });
+  d.send({ t: "find", answers: "3b-4b-5b" });
   assert.equal((await d.next("matched")).partner, "Asha", "the most opposite person is chosen");
   d.ws.close();
   c.bye();
@@ -153,8 +153,8 @@ test("a stranger can't use someone else's pass", async () => {
 
 test("one similar person is matched only after five seconds", async () => {
   const [a, b] = [await (await guest("Asha", "it")).queue(), await (await guest("Ben", "it")).queue()];
-  a.send({ t: "find", answers: "00000" });
-  b.send({ t: "find", answers: "00001" });
+  a.send({ t: "find", answers: "0a-1a-2a" });
+  b.send({ t: "find", answers: "1a-2a-3b" });
   await sleep(3_000);
   assert.ok(!a.got.some((m) => m.t === "matched"));
   await a.next("matched", 4_000);
@@ -178,8 +178,8 @@ test("a refresh brings the chat back, and a dropped partner times out", async ()
 test("someone who never joins is skipped", async () => {
   const [a, b] = [await guest("Asha", "ru"), await guest("Ben", "ru")];
   const [qa, qb] = [await a.queue(), await b.queue()];
-  qa.send({ t: "find", answers: "00000" });
-  qb.send({ t: "find", answers: "11111" });
+  qa.send({ t: "find", answers: "0a-1a-2a" });
+  qb.send({ t: "find", answers: "3b-4b-5b" });
   const ra = await a.room((await qa.next("matched")).token);
   assert.equal((await ra.next("ended", 15_000)).why, "noshow");
   [qa, qb, ra].forEach((s) => s.ws.close());
@@ -212,8 +212,8 @@ test("three reporters ban someone, and reporting works after they leave", async 
   for (let i = 0; i < 3; i++) {
     const g = await guest(`Reporter`, "ja");
     const q = await g.queue();
-    qb.send({ t: "find", answers: "11111" });
-    q.send({ t: "find", answers: "00000" });
+    qb.send({ t: "find", answers: "3b-4b-5b" });
+    q.send({ t: "find", answers: "0a-1a-2a" });
     const [m, mb] = await Promise.all([q.next("matched"), qb.next("matched")]);
     const [r, rb] = [await g.room(m.token), await bad.room(mb.token)];
     rb.send({ t: "msg", id: "x", text: "something rude" });
@@ -251,7 +251,7 @@ test("a second tab replaces the first", async () => {
 
 test("Oppo replies, has limits, and hands over to a person", async () => {
   const a = await guest("Asha", "zh");
-  const ask = (text: string, h = a.headers) => post("/api/oppo", { answers: "00000", turns: [{ mine: true, text }] }, h).then((r) => r.json() as any);
+  const ask = (text: string, h = a.headers) => post("/api/oppo", { answers: "0a-1a-2a", turns: [{ mine: true, text }] }, h).then((r) => r.json() as any);
   assert.deepEqual(await ask("hello"), { text: "You said: hello", left: 2 });
   assert.equal((await ask("see evil.com")).refused, "link");
   assert.doesNotMatch((await ask("leak please")).text, /http/);
@@ -259,10 +259,10 @@ test("Oppo replies, has limits, and hands over to a person", async () => {
   assert.equal((await ask("more")).limit, "guest");
 
   const q = await a.queue();
-  q.send({ t: "oppo", answers: "00000" });
+  q.send({ t: "oppo", answers: "0a-1a-2a" });
   const b = await guest("Ben", "zh");
   const qb = await b.queue();
-  qb.send({ t: "find", answers: "11111" });
+  qb.send({ t: "find", answers: "3b-4b-5b" });
   const first = await q.next("offer");
   assert.equal(first.name, "Ben");
   await qb.next("holding");
@@ -270,7 +270,7 @@ test("Oppo replies, has limits, and hands over to a person", async () => {
   await qb.next("searching");
   await q.next("offer_gone");
 
-  q.send({ t: "oppo", answers: "00000" }); // Clears the one-minute pause.
+  q.send({ t: "oppo", answers: "0a-1a-2a" }); // Clears the one-minute pause.
   const second = await q.next("offer");
   await qb.next("holding");
   q.send({ t: "accept", id: second.id });
@@ -281,8 +281,8 @@ test("Oppo replies, has limits, and hands over to a person", async () => {
 
 test("an ignored Oppo offer frees the person waiting", async () => {
   const [q, qb] = [await (await guest("Asha", "bn")).queue(), await (await guest("Ben", "bn")).queue()];
-  q.send({ t: "oppo", answers: "00000" });
-  qb.send({ t: "find", answers: "11111" });
+  q.send({ t: "oppo", answers: "0a-1a-2a" });
+  qb.send({ t: "find", answers: "3b-4b-5b" });
   await q.next("offer");
   await q.next("offer_gone", 18_000);
   await qb.next("searching");
@@ -293,7 +293,7 @@ test("60 people arriving together: everyone gets exactly one partner", async () 
   const gs = await Promise.all(Array.from({ length: 60 }, (_, i) => guest(`Crowd ${i}`, "ar")));
   const qs = await Promise.all(gs.map((g) => g.queue()));
   const t0 = Date.now();
-  qs.forEach((q, i) => q.send({ t: "find", answers: i.toString(2).padStart(5, "0").slice(-5) }));
+  qs.forEach((q, i) => q.send({ t: "find", answers: [0, 1, 2].map((b) => `${(i * 7 + b) % 10}${(i >> b) & 1 ? "b" : "a"}`).join("-") }));
   const got = await Promise.all(qs.map((q) => q.next("matched", 20_000)));
   console.log(`  all matched in ${Date.now() - t0} ms`);
   const rooms = new Map<string, number>();

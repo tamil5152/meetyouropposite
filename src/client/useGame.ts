@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CARDS, flip, pick } from "../shared/cards.ts";
+import { passed, picks as picked } from "../shared/cards.ts";
 import type { Refusal } from "../shared/moderation.ts";
 import { CLOSE_BANNED, CLOSE_REPLACED, type Boot, type ChatMessage, type EndReason, type QueueOut, type Reason, type RoomOut } from "../shared/protocol.ts";
 import { ring } from "./alert.ts";
@@ -29,7 +29,7 @@ const REFUSED: Record<Refusal | "slow", string> = {
   slow: "Not sent. Wait a few seconds, then try again.",
 };
 
-const RESUME = "chat";
+const RESUME = "chat3";
 const store = {
   get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string | null) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* storage is off */ } },
@@ -248,7 +248,15 @@ export function useGame() {
       connect(picks);
     },
 
-    next: () => search(answers),
+    /** Every new person starts with three new questions. */
+    next() {
+      closeRoom();
+      ask({ t: "idle" });
+      setChat(null);
+      setOppo(null);
+      setOffer(null);
+      setScreen("cards");
+    },
 
     quit() {
       closeRoom();
@@ -277,8 +285,8 @@ export function useGame() {
     report: (reason: Reason) => room.current?.send({ t: "report", reason }) ?? false,
 
     meetOppo() {
-      const i = Math.floor(Math.random() * CARDS.length);
-      const hello = `I'm Oppo, an AI. You picked ${pick(answers, i).toLowerCase()}, so naturally I'm on team ${pick(flip(answers), i).toLowerCase()}. Go on, change my mind.`;
+      const i = Math.floor(Math.random() * picked(answers).length);
+      const hello = `I'm Oppo, an AI. You picked "${picked(answers)[i]}" over "${passed(answers)[i]}". I would never. Go on, change my mind.`;
       setOppo({ lines: [{ id: "hello", mine: false, text: hello, at: Date.now() }], thinking: false, left: null });
       setScreen("oppo");
       ask({ t: "oppo", answers });

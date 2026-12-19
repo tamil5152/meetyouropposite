@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { differences, flip, validAnswers } from "../src/shared/cards.ts";
+import { AXES, deal, differences, flip, passed, picks, traits, validAnswers } from "../src/shared/cards.ts";
 import { score } from "../src/shared/match.ts";
 import { checkMessage, checkName } from "../src/shared/moderation.ts";
 
@@ -34,20 +34,34 @@ test("nicknames", () => {
 
 test("matching gets less picky over time", () => {
   const p = (gid: string, answers: string, lang = "en", since = 0) => ({ gid, answers, lang, since });
-  const a = p("a", "00000");
-  assert.ok(score(a, p("b", "11111"), 0) > score(a, p("c", "11100"), 0));
-  assert.equal(score(a, p("b", "10000"), 4_999), -1);
-  assert.ok(score(a, p("b", "10000"), 5_000) > 0);
-  assert.equal(score(a, p("b", "11111", "ta"), 9_999), -1);
-  assert.ok(score(a, p("b", "11111", "ta"), 10_000) > 0);
-  assert.equal(score(a, p("b", "00000"), 14_999), -1);
-  assert.ok(score(a, p("b", "00000"), 15_000) >= 0);
-  assert.ok(score(a, p("b", "00000", "ta", 14_999), 15_000) >= 0, "someone who has waited takes the next arrival");
-  assert.equal(score(a, p("a", "11111"), 60_000), -1);
+  const a = p("a", "0a-0a-0a");
+  assert.ok(score(a, p("b", "5b-6b-7b"), 0) > score(a, p("c", "5b-6b-7a"), 0), "different questions still compare");
+  assert.equal(score(a, p("b", "1b-0a-0a"), 4_999), -1);
+  assert.ok(score(a, p("b", "1b-0a-0a"), 5_000) > 0);
+  assert.equal(score(a, p("b", "0b-0b-0b", "ta"), 9_999), -1);
+  assert.ok(score(a, p("b", "0b-0b-0b", "ta"), 10_000) > 0);
+  assert.equal(score(a, p("b", "3a-4a-5a"), 14_999), -1);
+  assert.ok(score(a, p("b", "3a-4a-5a"), 15_000) >= 0);
+  assert.ok(score(a, p("b", "3a-4a-5a", "ta", 14_999), 15_000) >= 0, "someone who has waited takes the next arrival");
+  assert.equal(score(a, p("a", "0b-0b-0b"), 60_000), -1);
 });
 
-test("cards", () => {
-  assert.equal(flip("01101"), "10010");
-  assert.deepEqual(differences("01101", "01001"), [2]);
-  assert.ok(!validAnswers("0110") && !validAnswers("01102") && !validAnswers(["0", "1"]) && validAnswers("01101"));
+test("answers", () => {
+  assert.equal(flip("0a-12b-3a"), "0b-12a-3b");
+  assert.deepEqual(differences("0a-1b-2a", "5a-6a-7a"), [1]);
+  assert.deepEqual(picks("0a-1b-2a"), ["Tea", "Night before", "Two friends"]);
+  assert.deepEqual(passed("0a-1b-2a"), ["Coffee", "Weeks before", "Everyone"]);
+  assert.deepEqual(traits("0a-1b-2a"), ["Calm", "Improviser", "Loner"]);
+  for (const bad of ["0a-0a", "0a-0a-0a-0a", "0a-0a-99a", "0c-0a-0a", "01101", "", null, ["0a"]]) assert.ok(!validAnswers(bad), String(bad));
+  assert.ok(validAnswers("9a-9b-9a"));
+});
+
+test("questions don't repeat until they run out", () => {
+  const seen: string[] = [];
+  for (let round = 0; round < 10; round++) {
+    const hand = deal(seen);
+    hand.forEach((q, i) => { assert.ok(!seen.includes(`${i}.${q}`)); seen.push(`${i}.${q}`); });
+  }
+  assert.equal(deal(seen).length, 3);
+  for (const { questions } of AXES) for (const q of questions) assert.ok(q.a.length <= 16 && q.b.length <= 16, q.ask);
 });

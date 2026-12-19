@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CARDS, differences, flip, LANGS, pick } from "../shared/cards.ts";
+import { AXES, deal, differences, flip, LANGS, picks, traits } from "../shared/cards.ts";
 import { checkName, MAX_MESSAGE } from "../shared/moderation.ts";
 import { REASONS, type EndReason, type Reason } from "../shared/protocol.ts";
 import { unlockSound } from "./alert.ts";
@@ -39,7 +39,7 @@ function Home({ g }: { g: Game }) {
       </div>
       <div className="foot">
         <ol>
-          <li>Answer 5 quick questions</li>
+          <li>Answer 3 quick questions</li>
           <li>We find someone who chose the opposite</li>
           <li>Chat and change their mind</li>
         </ol>
@@ -150,48 +150,59 @@ function Turnstile({ siteKey, onToken }: { siteKey: string; onToken(t: string): 
   return <><div ref={box} />{failed && <p className="error">The human check couldn't load. Turn off your ad blocker for this site, then refresh.</p>}</>;
 }
 
-function Cards({ g }: { g: Game }) {
-  const [picks, setPicks] = useState("");
-  const [chosen, setChosen] = useState<"0" | "1" | null>(null);
-  const card = CARDS[Math.min(picks.length, CARDS.length - 1)];
+const SEEN = "seen";
+function dealFresh() {
+  let seen: string[] = [];
+  try { seen = JSON.parse(localStorage.getItem(SEEN) ?? "[]"); } catch { /* storage is off */ }
+  const hand = deal(seen);
+  // Remember the last 8 rounds, so each list still has unseen questions left.
+  try { localStorage.setItem(SEEN, JSON.stringify([...seen, ...hand.map((q, i) => `${i}.${q}`)].slice(-8 * hand.length))); } catch { /* storage is off */ }
+  return hand;
+}
 
-  function choose(side: "0" | "1") {
+function Cards({ g }: { g: Game }) {
+  const [hand, setHand] = useState<number[]>([]);
+  const [sides, setSides] = useState("");
+  const [chosen, setChosen] = useState<"a" | "b" | null>(null);
+  const dealt = useRef(false);
+  useEffect(() => {
+    if (dealt.current) return;
+    dealt.current = true;
+    setHand(dealFresh());
+  }, []);
+  if (!hand.length) return <main className="cards" />;
+
+  const at = Math.min(sides.length, hand.length - 1);
+  const card = AXES[at].questions[hand[at]];
+
+  function choose(side: "a" | "b") {
     if (chosen) return;
     unlockSound();
     setChosen(side);
     // Long enough to see your side win.
     setTimeout(() => {
-      const all = picks + side;
-      if (all.length === CARDS.length) return g.start(all);
-      setPicks(all);
+      const all = sides + side;
+      if (all.length === hand.length) return g.start(hand.map((q, i) => `${q}${all[i]}`).join("-"));
+      setSides(all);
       setChosen(null);
     }, 420);
   }
-
-  const n = Math.min(picks.length + 1, CARDS.length);
-  const side = (i: 0 | 1) => (
-    <button className={`half ${i ? "them" : "you"}`} onClick={() => choose(i ? "1" : "0")}>
-      <span className="icon" aria-hidden="true">{card.icons[i]}</span>
-      <span className="word">{i ? card.b : card.a}</span>
-      {card.hints && <span className="hint">{card.hints[i]}</span>}
-    </button>
-  );
 
   return (
     <main className="cards">
       <header>
         <div className="bar">
-          <button className="link" onClick={() => (picks ? setPicks(picks.slice(0, -1)) : g.go("name"))}>Back</button>
-          <span>{n} of {CARDS.length}</span>
+          <button className="link" onClick={() => (sides ? setSides(sides.slice(0, -1)) : g.go("name"))}>Back</button>
+          <span>{at + 1} of {hand.length}</span>
         </div>
-        <div className="steps" aria-hidden="true">{CARDS.map((_, i) => <i key={i} className={i < n ? "on" : ""} />)}</div>
+        <div className="steps" aria-hidden="true">{hand.map((_, i) => <i key={i} className={i <= at ? "on" : ""} />)}</div>
         <h1 aria-live="polite">{card.ask}</h1>
         <p>Tap the one that's more like you.</p>
       </header>
-      <div className={`sides ${chosen === "0" ? "a-wins" : chosen === "1" ? "b-wins" : ""}`}>
-        {side(0)}
+      <div className={`sides ${chosen ? `${chosen}-wins` : ""}`}>
+        <button className="half you" onClick={() => choose("a")}><span className="word">{card.a}</span></button>
         <span className="or" aria-hidden="true">or</span>
-        {side(1)}
+        <button className="half them" onClick={() => choose("b")}><span className="word">{card.b}</span></button>
       </div>
     </main>
   );
@@ -212,8 +223,8 @@ function Search({ g }: { g: Game }) {
   const alone = g.online <= 1;
   return (
     <main className="split search">
-      <div className="half you"><p>You chose</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(g.answers, i)}</li>)}</ul></div>
-      <div className="half them"><p>We're looking for</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(flip(g.answers), i)}</li>)}</ul></div>
+      <div className="half you"><p>You chose</p><ul>{picks(g.answers).map((p) => <li key={p}>{p}</li>)}</ul></div>
+      <div className="half them"><p>We're looking for</p><ul>{traits(flip(g.answers)).map((t) => <li key={t}>{t}</li>)}</ul></div>
       <section className="panel" aria-live="polite">
         {g.offline ? <><h1>Reconnecting</h1><p>Your connection dropped. You'll rejoin the queue by itself.</p></>
           : g.holding ? <><h1>Found someone</h1><p>They're finishing another chat. This takes up to 15 seconds.</p></>
@@ -280,7 +291,7 @@ const Versus = ({ mine, theirs, name }: { mine: string; theirs: string; name: st
   return (
     <ul className="versus" aria-label="Where you disagree">
       <li className="key"><span>You</span><span>{name}</span></li>
-      {diff.map((i) => <li key={i}><span>{pick(mine, i)}</span><span>{pick(theirs, i)}</span></li>)}
+      {diff.map((i) => <li key={i}><span>{traits(mine)[i]}</span><span>{traits(theirs)[i]}</span></li>)}
     </ul>
   );
 };
@@ -309,7 +320,7 @@ function LiveChat({ g }: { g: Game }) {
       </header>
       <Versus mine={g.answers} theirs={c.partnerAnswers} name={c.partner} />
       <Bubbles lines={c.lines} name={c.partner}>
-        {!c.lines.length && <p className="opener">{c.prompt}</p>}
+        {!c.lines.length && <div className="opener"><p>{c.prompt}</p><small>{c.partner} picked: {picks(c.partnerAnswers).join(", ")}</small></div>}
       </Bubbles>
       {c.ended ? (
         <div className="over" role="status">

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { AGREE_PROMPT, CARDS, differences, validAnswers } from "../shared/cards.ts";
+import { AGREE_PROMPT, AXES, differences, validAnswers } from "../shared/cards.ts";
 import { score, STEPS } from "../shared/match.ts";
 import { CLOSE_BANNED, CLOSE_REPLACED, type QueueIn, type QueueOut } from "../shared/protocol.ts";
 import { sign, type Guest, type Pass } from "./auth.ts";
@@ -130,6 +130,7 @@ export class Matchmaker extends DurableObject<Env> {
       await this.run(hadOffer ? undefined : seat.gid);
     } else if (m.t === "idle") {
       if (seat.offer) this.cancelOffer(seat, "nobody");
+      if (seat.state === "chatting" && seat.last) this.keepApart(seat.gid, seat.last, SAME_PERSON_MS);
       seat.state = "idle";
       this.save(seat);
       if (hadOffer) await this.run();
@@ -228,7 +229,7 @@ export class Matchmaker extends DurableObject<Env> {
 
   private async pair(a: Seat, b: Seat) {
     const diff = differences(a.answers, b.answers);
-    const prompt = diff.length ? CARDS[diff[Math.floor(Math.random() * diff.length)]].prompt : AGREE_PROMPT;
+    const prompt = diff.length ? AXES[diff[Math.floor(Math.random() * diff.length)]].prompt : AGREE_PROMPT;
     for (const [me, them] of [[a, b], [b, a]]) {
       me.state = "chatting";
       me.offer = undefined;
