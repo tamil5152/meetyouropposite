@@ -20,7 +20,7 @@
       "binding": "DB",
       "database_name": "meetyouropposite-db",
       // Replace with the id printed by: npx wrangler d1 create meetyouropposite-db
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d6da6872-4dbf-4755-8d56-e967039b9b73",
       "migrations_dir": "migrations"
     }
   ],
