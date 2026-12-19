@@ -1,6 +1,6 @@
 // Runs the real Worker locally and talks to it the way browsers do.
 import assert from "node:assert/strict";
-import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,10 +18,10 @@ before(async () => {
   const c = JSON.parse(readFileSync("wrangler.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, ""));
   delete c.ai;
   c.main = "test/worker.ts";
-  c.vars = { ...c.vars, SESSION_SECRET: "test-secret", OPPO_PER_GUEST: "3" };
+  c.vars = { ...c.vars, OPPO_PER_GUEST: "3" };
   writeFileSync(config, JSON.stringify(c));
   const common = ["--config", config, "--persist-to", state];
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", ...common], { env: { ...process.env, CI: "1" }, stdio: "pipe" });
+  // No secret and no tables on purpose: a first deploy must set itself up.
   server = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--ip", "127.0.0.1", "--test-scheduled", ...common], { detached: true, env: { ...process.env, CI: "1" } });
   for (const s of [server.stdout!, server.stderr!]) s.on("data", (d) => (log += d));
   for (let i = 0; i < 120; i++) {

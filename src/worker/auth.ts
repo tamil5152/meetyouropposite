@@ -7,7 +7,7 @@ const enc = new TextEncoder();
 const keys = new Map<string, Promise<CryptoKey>>();
 
 function hmacKey(secret: string) {
-  if (!secret) throw new Error("SESSION_SECRET is not set. Run: npx wrangler secret put SESSION_SECRET");
+  if (!secret) throw new Error("No signing key");
   let key = keys.get(secret);
   if (!key) {
     key = crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);

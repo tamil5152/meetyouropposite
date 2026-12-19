@@ -70,6 +70,17 @@ export class Matchmaker extends DurableObject<Env> {
     return this.seats.size;
   }
 
+  /** The signing key. Made once and kept in this object's private storage. */
+  secret() {
+    if (this.env.SESSION_SECRET) return this.env.SESSION_SECRET;
+    let key = this.ctx.storage.kv.get<string>("secret");
+    if (!key) {
+      key = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      this.ctx.storage.kv.put("secret", key);
+    }
+    return key;
+  }
+
   keepApart(a: string, b: string, ms = 30 * DAY) {
     const [x, y] = a < b ? [a, b] : [b, a];
     this.ctx.storage.sql.exec(
@@ -228,8 +239,8 @@ export class Matchmaker extends DurableObject<Env> {
     const pass = (me: Seat, them: Seat): Pass => ({ room, gid: me.gid, name: me.name, partnerGid: them.gid, partnerName: them.name });
     const ttl = 6 * 3_600_000;
     const [ta, tb] = await Promise.all([
-      sign(this.env.SESSION_SECRET, "pass", pass(a, b), ttl),
-      sign(this.env.SESSION_SECRET, "pass", pass(b, a), ttl),
+      sign(this.secret(), "pass", pass(a, b), ttl),
+      sign(this.secret(), "pass", pass(b, a), ttl),
     ]);
     this.send(a.gid, { t: "matched", token: ta, partner: b.name, partnerAnswers: b.answers, prompt });
     this.send(b.gid, { t: "matched", token: tb, partner: a.name, partnerAnswers: a.answers, prompt });

@@ -5,6 +5,7 @@ import { checkMessage, checkName } from "../shared/moderation.ts";
 import type { Boot } from "../shared/protocol.ts";
 import { deviceHash, sign, verify, type Guest, type Pass } from "./auth.ts";
 import { ban, DAY, isBanned, matchmaker, type Env } from "./env.ts";
+import { ensureTables, prepare } from "./setup.ts";
 import { askOppo, type Turn } from "./oppo.ts";
 
 export { Matchmaker } from "./matchmaker.ts";
@@ -15,7 +16,7 @@ const COOKIE = "guest";
 
 app.onError((e, c) => {
   console.error(e);
-  return c.json({ error: "server" }, 500);
+  return c.json({ error: "server", part: /D1|database|sql/i.test(String(e)) ? "database" : "other" }, 500);
 });
 
 // Only our own pages may change anything or open a chat socket.
@@ -27,6 +28,7 @@ app.use("/api/*", async (c, next) => {
     const { success } = await c.env.RL_NET.limit({ key: c.req.header("CF-Connecting-IP") ?? "local" });
     if (!success) return c.json({ error: "slow_down" }, 429);
   }
+  c.env = await prepare(c.env);
   await next();
 });
 
@@ -157,6 +159,7 @@ export default {
   // Daily clean-up: nothing is kept longer than the privacy page says.
   async scheduled(_event, env) {
     const now = Date.now();
+    await ensureTables(env);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM reports WHERE created_at < ?").bind(now - 90 * DAY),
       env.DB.prepare("DELETE FROM bans WHERE until < ?").bind(now),

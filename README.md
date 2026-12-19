@@ -23,11 +23,7 @@ npx wrangler d1 create meetyouropposite-db
    npm run deploy
    ```
 
-3. Set the secret that signs guest cookies. The site shows "Can't reach the site" until you do this. Paste any long random text, for example from `openssl rand -hex 32`:
-
-   ```bash
-   npx wrangler secret put SESSION_SECRET
-   ```
+The tables and the key that signs guest cookies are created on the first visit. To use your own key instead, run `npx wrangler secret put SESSION_SECRET`.
 
 Commit the changed `database_id`. It isn't a secret.
 

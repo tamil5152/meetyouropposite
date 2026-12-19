@@ -8,6 +8,7 @@ export interface Env {
   AI?: { run(model: string, input: unknown): Promise<unknown> };
   RL_NET: RateLimit;
   RL_OPPO: RateLimit;
+  /** Optional in Cloudflare. `prepare` fills it in for the Worker. */
   SESSION_SECRET: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY?: string;
