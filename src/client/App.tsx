@@ -38,7 +38,11 @@ function Home({ g }: { g: Game }) {
         <button className="big" disabled={!g.boot} onClick={() => { unlockSound(); g.go(g.boot?.name ? "cards" : "name"); }}>Start chatting</button>
       </div>
       <div className="foot">
-        <p>Pick five things. Meet someone who picked the other side.</p>
+        <ol>
+          <li>Answer 5 quick questions</li>
+          <li>We find someone who chose the opposite</li>
+          <li>Chat and change their mind</li>
+        </ol>
         <p>
           {g.bootFailed ? <>Can't reach the site. <button className="link" onClick={() => void g.loadBoot()}>Try again</button></>
             : g.online > 0 ? people(g.online) : g.boot ? oppositeHour() : "\u00a0"}
@@ -108,10 +112,10 @@ function NameForm({ g }: { g: Game }) {
         </label>
         {siteKey && <Turnstile key={attempt} siteKey={siteKey} onToken={setCheck} />}
         <p className="error" role="alert">{error}</p>
-        <button className="big" disabled={busy}>{busy ? "One moment" : "Pick my cards"}</button>
+        <button className="big" disabled={busy}>{busy ? "One moment" : "Continue"}</button>
       </form>
       <div className="half them" aria-hidden="true">
-        <p>Your opposite</p>
+        <p>Your exact opposite would be</p>
         <span className="word mirror">{reversed(name.trim()) || "?"}</span>
       </div>
     </main>
@@ -164,14 +168,30 @@ function Cards({ g }: { g: Game }) {
     }, 420);
   }
 
+  const n = Math.min(picks.length + 1, CARDS.length);
+  const side = (i: 0 | 1) => (
+    <button className={`half ${i ? "them" : "you"}`} onClick={() => choose(i ? "1" : "0")}>
+      <span className="icon" aria-hidden="true">{card.icons[i]}</span>
+      <span className="word">{i ? card.b : card.a}</span>
+      {card.hints && <span className="hint">{card.hints[i]}</span>}
+    </button>
+  );
+
   return (
-    <main className={`split cards ${chosen === "0" ? "a-wins" : chosen === "1" ? "b-wins" : ""}`}>
-      <h1 className="sr">Pick a side</h1>
-      <button className="half you" onClick={() => choose("0")}><span className="word">{card.a}</span></button>
-      <button className="half them" onClick={() => choose("1")}><span className="word">{card.b}</span></button>
-      <div className="bar">
-        <button className="link" onClick={() => (picks ? setPicks(picks.slice(0, -1)) : g.go("name"))}>Back</button>
-        <span aria-live="polite">{Math.min(picks.length + 1, CARDS.length)} of {CARDS.length}</span>
+    <main className="cards">
+      <header>
+        <div className="bar">
+          <button className="link" onClick={() => (picks ? setPicks(picks.slice(0, -1)) : g.go("name"))}>Back</button>
+          <span>{n} of {CARDS.length}</span>
+        </div>
+        <div className="steps" aria-hidden="true">{CARDS.map((_, i) => <i key={i} className={i < n ? "on" : ""} />)}</div>
+        <h1 aria-live="polite">{card.ask}</h1>
+        <p>Tap the one that's more like you.</p>
+      </header>
+      <div className={`sides ${chosen === "0" ? "a-wins" : chosen === "1" ? "b-wins" : ""}`}>
+        {side(0)}
+        <span className="or" aria-hidden="true">or</span>
+        {side(1)}
       </div>
     </main>
   );
@@ -192,8 +212,8 @@ function Search({ g }: { g: Game }) {
   const alone = g.online <= 1;
   return (
     <main className="split search">
-      <div className="half you"><p>You</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(g.answers, i)}</li>)}</ul></div>
-      <div className="half them"><p>Looking for</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(flip(g.answers), i)}</li>)}</ul></div>
+      <div className="half you"><p>You chose</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(g.answers, i)}</li>)}</ul></div>
+      <div className="half them"><p>We're looking for</p><ul>{CARDS.map((_, i) => <li key={i}>{pick(flip(g.answers), i)}</li>)}</ul></div>
       <section className="panel" aria-live="polite">
         {g.offline ? <><h1>Reconnecting</h1><p>Your connection dropped. You'll rejoin the queue by itself.</p></>
           : g.holding ? <><h1>Found someone</h1><p>They're finishing another chat. This takes up to 15 seconds.</p></>
@@ -203,6 +223,7 @@ function Search({ g }: { g: Game }) {
                 <p>Keep this tab open and we'll ring when your opposite arrives. {oppositeHour()}</p>
                 <button className="big" onClick={g.meetOppo}>Chat with Oppo, our AI</button>
                 <p className="small">Oppo disagrees with everything you picked. You stay in the queue, and we'll ask before switching you.</p>
+                <p>Or do nothing, and we'll keep looking.</p>
               </>
             ) : <><h1>Finding your opposite</h1><p>{alone ? "Checking who's around." : people(g.online)}</p><div className="pulse" /></>}
         <button className="link" onClick={g.quit}>Stop looking</button>
@@ -253,11 +274,12 @@ function Composer({ onSend, onType, disabled, placeholder }: { onSend(t: string)
   );
 }
 
-const Versus = ({ mine, theirs }: { mine: string; theirs: string }) => {
+const Versus = ({ mine, theirs, name }: { mine: string; theirs: string; name: string }) => {
   const diff = differences(mine, theirs);
   if (!diff.length) return null;
   return (
     <ul className="versus" aria-label="Where you disagree">
+      <li className="key"><span>You</span><span>{name}</span></li>
       {diff.map((i) => <li key={i}><span>{pick(mine, i)}</span><span>{pick(theirs, i)}</span></li>)}
     </ul>
   );
@@ -282,10 +304,10 @@ function LiveChat({ g }: { g: Game }) {
         <div className="who"><h1>{c.partner}</h1>
           <span>{c.ended ? "Chat over" : g.offline ? "Reconnecting" : c.link === "joining" ? "Joining" : c.link === "away" ? "Lost connection, waiting 15 seconds" : c.typing ? "Typing" : "Online"}</span>
         </div>
-        {!settled && <button className="quiet" onClick={() => menu.current?.showModal()}>Report or block</button>}
-        <button className="quiet strong" onClick={g.next}>Next</button>
+        {!settled && <button className="quiet" onClick={() => menu.current?.showModal()}>Report</button>}
+        <button className="quiet strong" onClick={g.next}>Next person</button>
       </header>
-      <Versus mine={g.answers} theirs={c.partnerAnswers} />
+      <Versus mine={g.answers} theirs={c.partnerAnswers} name={c.partner} />
       <Bubbles lines={c.lines} name={c.partner}>
         {!c.lines.length && <p className="opener">{c.prompt}</p>}
       </Bubbles>
@@ -297,8 +319,8 @@ function LiveChat({ g }: { g: Game }) {
       ) : <Composer onSend={g.say} onType={g.typing} placeholder={`Disagree with ${c.partner}`} />}
 
       <dialog ref={menu} onClick={(e) => e.target === menu.current && menu.current.close()} aria-labelledby="report-title">
-        <h2 id="report-title">Report {c.partner}</h2>
-        <p>This ends the chat and sends us a copy of it.</p>
+        <h2 id="report-title">What did {c.partner} do wrong?</h2>
+        <p>Choosing a reason ends the chat and sends us a copy of it.</p>
         {(Object.entries(REASONS) as [Reason, string][]).map(([k, label]) => (
           <button key={k} className="row" onClick={() => { if (g.report(k)) menu.current?.close(); }}>{label}</button>
         ))}
@@ -322,14 +344,14 @@ function OppoChat({ g }: { g: Game }) {
         <div className="who"><h1>Oppo <b className="ai">AI</b></h1>
           <span>{o.left === null ? "Not a person. You're still in the queue." : `${o.left} messages left today. You're still in the queue.`}</span>
         </div>
-        <button className="quiet strong" onClick={g.keepWaiting}>Just wait</button>
+        <button className="quiet strong" onClick={g.keepWaiting}>Leave Oppo</button>
       </header>
       {g.offer ? (
         <div className="offer" role="alert">
           <p><strong>A real person is here.</strong> Switch to {g.offer.name}? {Math.min(15, Math.max(0, Math.ceil((g.offer.until - now) / 1_000)))}s</p>
           <div><button className="big" onClick={() => g.answerOffer(true)}>Switch now</button><button className="link" onClick={() => g.answerOffer(false)}>Not now</button></div>
         </div>
-      ) : <Versus mine={g.answers} theirs={flip(g.answers)} />}
+      ) : <Versus mine={g.answers} theirs={flip(g.answers)} name="Oppo" />}
       <Bubbles lines={o.lines} name="Oppo, an AI">{o.thinking && <p className="opener thinking">Oppo is thinking</p>}</Bubbles>
       {o.closed ? (
         <div className="over" role="status"><p>{o.closed}</p><div><button className="big" onClick={g.keepWaiting}>Keep waiting</button></div></div>

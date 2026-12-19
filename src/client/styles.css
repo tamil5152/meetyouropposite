@@ -38,14 +38,16 @@ a { color: inherit; }
 .word { font-family: var(--display); font-weight: 800; line-height: .95; letter-spacing: -.02em; font-stretch: 100%; }
 
 .home .half { align-items: center; justify-content: center; }
-.home .you { align-items: flex-end; padding-bottom: 4rem; }
+.home .you { align-items: flex-end; padding-bottom: 4rem; flex-grow: .8; }
+.home { --seam: 44.44%; }
 .home .them { align-items: flex-start; padding-top: 4rem; }
 .home .word { font-size: clamp(2.6rem, 14.5vw, 5.5rem); }
 .home .narrow { font-stretch: 60%; }
 .home .wide { font-stretch: 125%; }
-.seam { position: absolute; inset: 50% 0 auto; translate: 0 -50%; display: flex; justify-content: center; }
+.seam { position: absolute; inset: var(--seam) 0 auto; translate: 0 -50%; display: flex; justify-content: center; }
 .seam .big { font-size: 1.2rem; padding: 1.1rem 2rem; box-shadow: 0 0 0 5px #fff; }
 .foot { position: absolute; inset: auto 0 0; padding: 1.25rem 1.5rem max(1.25rem, env(safe-area-inset-bottom)); color: #fff; text-align: center; }
+.foot ol { margin: 0 auto .6rem; padding: 0; width: fit-content; text-align: left; list-style-position: inside; font-weight: 600; }
 .foot nav { display: flex; gap: 1.25rem; justify-content: center; margin-top: .35rem; }
 
 .naming .you { flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 1.1rem; padding-top: 2rem; }
@@ -60,14 +62,24 @@ a { color: inherit; }
 .naming .error:empty { display: none; }
 
 /* The side you pick pushes the other one out. */
-.cards .half { align-items: center; justify-content: center; text-align: center; overflow: hidden; transition: flex-grow .38s cubic-bezier(.3, 1.3, .5, 1); }
-.cards .word { line-height: 1.08; font-size: clamp(2.8rem, 13vw, 6.5rem); transition: font-stretch .38s ease-out; }
-.cards .half:focus-visible { outline-offset: -10px; }
-.cards.a-wins .you, .cards.b-wins .them { flex-grow: 4; }
-.cards.a-wins .you .word, .cards.b-wins .them .word { font-stretch: 140%; }
-.cards.a-wins .them .word, .cards.b-wins .you .word { font-stretch: 62%; letter-spacing: 0; }
-.bar { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.5rem; font-weight: 600; pointer-events: none; }
-.bar button { pointer-events: auto; }
+.cards { height: 100dvh; display: flex; flex-direction: column; }
+.cards header { padding: .5rem 1.25rem 1.1rem; text-align: center; }
+.cards h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 6.2vw, 2.4rem); line-height: 1.12; font-stretch: 90%; text-wrap: balance; margin: .9rem 0 .3rem; }
+.bar { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.steps { display: flex; gap: .35rem; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--mist); }
+.steps .on { background: var(--ink); }
+.sides { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.sides .half { flex-direction: column; align-items: center; justify-content: center; gap: .5rem; text-align: center; overflow: hidden; transition: flex-grow .38s cubic-bezier(.3, 1.3, .5, 1); }
+.sides .half:focus-visible { outline-offset: -10px; }
+.sides .icon { font-size: clamp(3.2rem, 15vw, 6rem); line-height: 1.1; }
+.sides .word { font-size: clamp(2.2rem, 10vw, 4.5rem); line-height: 1.08; transition: font-stretch .38s ease-out; }
+.hint { font-size: 1.125rem; }
+.or { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; z-index: 1; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #fff; font-weight: 700; pointer-events: none; transition: opacity .1s; }
+.a-wins .or, .b-wins .or { opacity: 0; }
+.a-wins .you, .b-wins .them { flex-grow: 3; }
+.a-wins .you .word, .b-wins .them .word { font-stretch: 130%; }
+.a-wins .them, .b-wins .you { opacity: .55; }
 
 .search .half { flex-direction: column; gap: .5rem; }
 .search .you { justify-content: flex-start; }
@@ -92,6 +104,10 @@ a { color: inherit; }
 .chat header :focus-visible { outline-color: var(--you); }
 .versus { display: flex; gap: .5rem; overflow-x: auto; padding: .7rem 1rem; border-bottom: 1px solid var(--mist); scrollbar-width: none; }
 .versus li { display: flex; flex: none; font-size: .875rem; font-weight: 600; border-radius: 4px; overflow: hidden; }
+.versus .key { border-radius: 0; }
+.versus .key span, .versus .key span + span { background: none; color: var(--ink); padding: .2rem .3rem; }
+.versus .key span { box-shadow: inset 0 -3px var(--you); }
+.versus .key span + span { box-shadow: inset 0 -3px var(--them); max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .versus span { padding: .2rem .55rem; background: var(--you); }
 .versus span + span { background: var(--them); color: #fff; }
 .lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem; display: flex; flex-direction: column; gap: .4rem; }
@@ -132,15 +148,17 @@ dialog p { margin: .25rem 0 1rem; }
 @media (min-width: 52rem) {
   .split { flex-direction: row; }
   .home .half { align-items: center; padding: 1.5rem 2rem 6rem; }
-  .home .you { justify-content: flex-end; }
+  .home .you { justify-content: flex-end; flex-grow: 1; }
   .home .them { justify-content: flex-start; }
   .home .word { font-size: clamp(3.2rem, 6.7vw, 8rem); }
-  .seam { inset: auto 0 22%; translate: none; }
+  .seam { inset: auto 0 27%; translate: none; }
   .foot { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 0; text-align: left; }
   .foot > * { padding-inline: 2rem; }
-  .foot > p:first-child { color: var(--ink); text-align: right; }
-  .foot nav { grid-column: 2; justify-content: flex-start; }
-  .bar span { color: #fff; }
+  .foot > ol { color: var(--ink); justify-self: end; grid-row: span 2; }
+  .foot ol { margin: 0 auto .6rem; padding: 0; width: fit-content; text-align: left; list-style-position: inside; font-weight: 600; }
+.foot nav { grid-column: 2; justify-content: flex-start; }
+  .sides { flex-direction: row; }
+  .cards header { width: 100%; max-width: 44rem; margin: 0 auto; }
   .naming .you { flex: 1 1 0; justify-content: center; align-items: flex-end; padding: 3rem; }
   .naming .them { padding: 3rem; }
   .search .you, .search .them { justify-content: flex-start; padding: 2.5rem; }

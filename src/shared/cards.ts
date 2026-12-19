@@ -1,17 +1,23 @@
 export interface Card {
+  /** The question shown above the two choices. */
+  ask: string;
   a: string;
   b: string;
+  /** A picture for each side, so the choice is clear in any language. */
+  icons: [string, string];
+  /** Plain words for each side, when the name alone might confuse someone. */
+  hints?: [string, string];
   /** Opening topic when two people differ on this card. */
   prompt: string;
 }
 
 /** Everyone answers the same cards, so any two people can be compared. */
 export const CARDS: Card[] = [
-  { a: "Tea", b: "Coffee", prompt: "Tea or coffee? Talk them out of theirs." },
-  { a: "Early bird", b: "Night owl", prompt: "What is the best hour of the day? Make your case." },
-  { a: "Beach", b: "Mountains", prompt: "You have one free week. Sell them your trip." },
-  { a: "Cats", b: "Dogs", prompt: "Cats or dogs? Open with your strongest argument." },
-  { a: "Call", b: "Text", prompt: "Something big happened. Why call, or why text?" },
+  { ask: "Which would you rather drink?", a: "Tea", b: "Coffee", icons: ["🍵", "☕"], prompt: "Tea or coffee? Talk them out of theirs." },
+  { ask: "When do you feel most awake?", a: "Early bird", b: "Night owl", icons: ["🌅", "🌙"], hints: ["In the morning", "Late at night"], prompt: "What is the best hour of the day? Make your case." },
+  { ask: "Where would you go on holiday?", a: "Beach", b: "Mountains", icons: ["🏖️", "⛰️"], prompt: "You have one free week. Sell them your trip." },
+  { ask: "Which pet would you choose?", a: "Cats", b: "Dogs", icons: ["🐱", "🐶"], prompt: "Cats or dogs? Open with your strongest argument." },
+  { ask: "How do you like to talk to friends?", a: "Call", b: "Text", icons: ["📞", "💬"], prompt: "Something big happened. Why call, or why text?" },
 ];
 
 export const AGREE_PROMPT = "You two agree on everything. Find something to fight about.";
